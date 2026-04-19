@@ -20,25 +20,22 @@ void simulate_basic_paging() {
             printf("SYSTEM: Page Size set to %d bytes\n", page_size);
         } else if (strncmp(line, "RAM_SIZE", 8) == 0) {
             sscanf(line, "RAM_SIZE %d", &ram_size);
-            // TODO: Alumno - Calcular el total de frames disponibles en base al ram_size y page_size
-            // total_frames = ...
-            // free_frames = ...
+            total_frames = ram_size / page_size;    // ← total de frames
+            free_frames  = total_frames;            // ← todos libres al inicio
             printf("SYSTEM: RAM Size set to %d bytes (%d frames)\n", ram_size, total_frames);
+
         } else if (strncmp(line, "PROCESS PID", 11) == 0) {
             int pid, size;
             if (sscanf(line, "PROCESS PID %d SIZE %d", &pid, &size) == 2) {
-                // TODO: Alumno - Calcular cuántas páginas necesita el proceso (redondeo hacia arriba)
-                // int pages_needed = ...
+                int pages_needed = (size + page_size - 1) / page_size;  // ← redondeo hacia arriba
 
-                // TODO: Alumno - Verificar si hay suficientes frames libres para asignar las páginas
-                if (1 /* Cambiar por condicion de frames suficientes */) {
-                    // Actualizar frames libres
-                    printf("PROCESS: PID %d (Size: %d) -> %d pages allocated. Frames left: %d\n", 
-                           pid, size, 0 /* pages_needed */, free_frames);
+                if (free_frames >= pages_needed) {
+                    free_frames -= pages_needed;
+                    printf("PROCESS: PID %d (Size: %d) -> %d pages allocated. Frames left: %d\n",
+                        pid, size, pages_needed, free_frames);
                 } else {
-                    // Notificar falla por falta de memoria
-                    printf("PROCESS: PID %d (Size: %d) -> %d pages needed. FAILED (Not enough memory, frames left: %d)\n", 
-                           pid, size, 0 /* pages_needed */, free_frames);
+                    printf("PROCESS: PID %d (Size: %d) -> %d pages needed. FAILED (Not enough memory, frames left: %d)\n",
+                        pid, size, pages_needed, free_frames);
                 }
             }
         }

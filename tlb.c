@@ -16,24 +16,49 @@ void init_tlb() {
 
 int tlb_lookup(int page) {
     global_timer++;
-    // TODO: Alumno - Buscar la pagina en el TLB
-    // TODO: Alumno - Si se encuentra (HIT), actualizar last_access y retornar el frame
-    // Para el hit, usar printf("TLB HIT: Page %d found in entry %d (Frame %d)\n", page, i, tlb[i].frame); con los indices correspondientes as su solucion
-    // Si no se encuentra (MISS), notificar y retornar -1
+    for (int i = 0; i < TLB_SIZE; i++) {
+        if (tlb[i].valid && tlb[i].page == page) {
+            tlb[i].last_access = global_timer;   // actualizar uso
+            printf("TLB HIT: Page %d found in entry %d (Frame %d)\n",
+                   page, i, tlb[i].frame);
+            return tlb[i].frame;
+        }
+    }
     printf("TLB MISS: Page %d not in TLB\n", page);
     return -1;
 }
 
 void tlb_insert(int page, int frame) {
     global_timer++;
-    
-    // TODO: Alumno - Si el TLB no esta lleno, insertar en una entrada vacia
-    // TODO: Alumno - Si esta lleno, usar algoritmo LRU para desalojar una entrada
-    // TODO: Alumno - En caso de empate en LRU, usar FIFO (usar insertion_time)
-    
-    // Para la incersion, usar:
-    // printf("TLB INSERT: Page %d -> Frame %d (Entry %d)\n", page, frame, 0 /* entry_index */);
 
-    // Para TLB lleno, al hacer eviction, usar:
-    // printf("TLB EVICT: Entry %d (Page %d) discarded for Page %d\n", lru_index, tlb[lru_index].page, page);
+    // Buscar entrada vacía
+    for (int i = 0; i < TLB_SIZE; i++) {
+        if (!tlb[i].valid) {
+            tlb[i].valid          = 1;
+            tlb[i].page           = page;
+            tlb[i].frame          = frame;
+            tlb[i].last_access    = global_timer;
+            tlb[i].insertion_time = global_timer;
+            printf("TLB INSERT: Page %d -> Frame %d (Entry %d)\n", page, frame, i);
+            return;
+        }
+    }
+
+    // TLB lleno → desalojar con LRU (desempate por FIFO)
+    int lru_index = 0;
+    for (int i = 1; i < TLB_SIZE; i++) {
+        if (tlb[i].last_access < tlb[lru_index].last_access ||
+           (tlb[i].last_access == tlb[lru_index].last_access &&
+            tlb[i].insertion_time < tlb[lru_index].insertion_time)) {
+            lru_index = i;
+        }
+    }
+
+    printf("TLB EVICT: Entry %d (Page %d) discarded for Page %d\n",
+           lru_index, tlb[lru_index].page, page);
+    tlb[lru_index].page           = page;
+    tlb[lru_index].frame          = frame;
+    tlb[lru_index].last_access    = global_timer;
+    tlb[lru_index].insertion_time = global_timer;
+    printf("TLB INSERT: Page %d -> Frame %d (Entry %d)\n", page, frame, lru_index);
 }
